@@ -1,0 +1,10 @@
+services:
+  complexcharts:
+    build:
+      context: .
+      args:
+        WITH_CHRONOS: "0" # set to "1" to add Amazon Chronos-Bolt (adds ~1 GB, CPU torch)
+    image: complexcharts:latest
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
