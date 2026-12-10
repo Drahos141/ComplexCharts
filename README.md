@@ -33,6 +33,7 @@ This adds CPU PyTorch and `amazon/chronos-bolt-tiny` (about 1 GB). Chronos then 
 | **Analysis** | 44 indicators in trend, momentum, volatility and volume groups. Each has a value, a bullish/bearish/neutral signal, a strength score and a plain-English reading, plus a link to the matching lesson. |
 | **Strategies** | 9 algorithmic strategies backtested on the last 1000 candles with configurable fees: EMA scalp, VWAP reversion, BB+RSI, Stoch RSI, Supertrend, Donchian, MACD+ADX, confluence and walk-forward ML. Shows equity vs buy & hold, KPIs and the trade log. |
 | **Learning** | 18 lessons across 5 modules (foundations, scalping, day trading, risk and psychology, algo). Includes setups, rules, mistakes, quizzes and progress tracking, plus fee break-even, expectancy and position-size calculators and a glossary. Strategy lessons link to a live backtest. |
+| **Practice** | Guess the next 1, 3, 5, 15 or 30 minutes on **real historic candles** (Binance, Hyperliquid fallback) with EMA 9/21/50, RSI and MACD. 5 unlockable levels, drills that find setups from the lessons (trend, EMA 21 pullback, EMA cross, MACD cross, RSI extremes), and free practice on any past date. Confidence stakes, ± points, streaks, coaching after each reveal. Future candles stay on the server until you guess. |
 
 ## Prediction models
 
@@ -66,11 +67,13 @@ cd frontend && npm install && npm run dev
 | `GET /api/backtest?symbol&tf&strategy&fee` | Single strategy backtest |
 | `GET /api/backtest/compare?symbol&tf&fee` | All strategies |
 | `GET /api/meta` | Symbols, timeframes, models and strategies |
+| `GET /api/practice/start?symbol&tf&horizon&pattern&at` | Random (or dated) real historic chart up to a decision candle |
+| `GET /api/practice/reveal?id&step` | Next `horizon` candles and the outcome; `step` continues the same chart |
 
 ## Layout
 
 ```
-backend/app/   data.py (market data) · indicators.py · models.py (forecasting) · strategies.py (algo + backtest) · main.py
-frontend/src/  pages/ (Dashboard, Analysis, Strategies, Learning) · components/ (charts, shadcn ui) · data/lessons.ts
+backend/app/   data.py (market data) · indicators.py · models.py (forecasting) · strategies.py (algo + backtest) · practice.py (chart guessing) · main.py
+frontend/src/  pages/ (Dashboard, Analysis, Strategies, Learning, Practice) · components/ (charts, shadcn ui) · data/lessons.ts
 Dockerfile     multi-stage: node build → python runtime serving API + SPA on :8000
 ```

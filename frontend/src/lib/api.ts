@@ -41,3 +41,18 @@ export function usePoll<T>(url: string | null, intervalMs = 0) {
 
   return { data, error, loading, reload: load }
 }
+
+/** GET JSON and surface the API's `detail` message on errors. */
+export async function apiGet<T>(url: string): Promise<T> {
+  const res = await fetch(url)
+  if (!res.ok) {
+    let msg = `${res.status} ${res.statusText}`
+    try {
+      msg = (await res.json()).detail ?? msg
+    } catch {
+      /* ignore */
+    }
+    throw new Error(msg)
+  }
+  return res.json() as Promise<T>
+}

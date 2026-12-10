@@ -13,6 +13,72 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { fmtNum, fmtPct, fmtPrice, tone, toneText } from "@/lib/format"
 import type { AnalysisResponse, IndicatorReading } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { defineStrings, useCommon, useT } from "@/lib/i18n"
+
+const S = defineStrings({
+  en: {
+    overall: "Overall rating",
+    overallDesc: "Average of trend, momentum, volatility and volume category scores",
+    regime: "Regime",
+    trending: "Trending",
+    ranging: "Ranging",
+    atrHint: "ATR / price",
+    squeeze: "Squeeze",
+    yes: "Yes",
+    no: "No",
+    squeezeHint: "BB width bottom 20%",
+    bullBear: "Bull / Bear",
+    neutralN: "{n} neutral",
+    topBull: "Strongest bullish signals",
+    topBear: "Strongest bearish signals",
+    breakdown: "Category breakdown",
+    breakdownDesc: "Trend tools read direction; oscillators are read for short-term reversals (overbought = bearish).",
+    catCounts: "{bull} bull · {bear} bear · {total} total",
+    allInd: "All indicators ({n})",
+    lastClose: "{coin} · {tf} · last close ${price}",
+    search: "Search indicator…",
+    indicator: "Indicator",
+    category: "Category",
+    value: "Value",
+    signal: "Signal",
+    strength: "Strength",
+    interpretation: "Interpretation",
+    learn: "Learn",
+    noMatch: "No indicators match the filter.",
+    none: "None right now.",
+  },
+  cs: {
+    overall: "Celkové hodnocení",
+    overallDesc: "Průměr skóre kategorií trend, momentum, volatilita a objem",
+    regime: "Režim",
+    trending: "Trend",
+    ranging: "Do strany",
+    atrHint: "ATR / cena",
+    squeeze: "Squeeze",
+    yes: "Ano",
+    no: "Ne",
+    squeezeHint: "Šířka BB ve spodních 20 %",
+    bullBear: "Býci / Medvědi",
+    neutralN: "{n} neutrálních",
+    topBull: "Nejsilnější býčí signály",
+    topBear: "Nejsilnější medvědí signály",
+    breakdown: "Rozpad podle kategorií",
+    breakdownDesc: "Trendové nástroje čtou směr; oscilátory se čtou pro krátkodobé obraty (překoupeno = medvědí).",
+    catCounts: "{bull} býčích · {bear} medvědích · {total} celkem",
+    allInd: "Všechny indikátory ({n})",
+    lastClose: "{coin} · {tf} · poslední cena ${price}",
+    search: "Hledat indikátor…",
+    indicator: "Indikátor",
+    category: "Kategorie",
+    value: "Hodnota",
+    signal: "Signál",
+    strength: "Síla",
+    interpretation: "Výklad",
+    learn: "Lekce",
+    noMatch: "Filtru neodpovídá žádný indikátor.",
+    none: "Momentálně žádné.",
+  },
+})
 
 /** Which Learning lesson explains each indicator. */
 const LESSON_FOR: Record<string, string> = {
@@ -53,6 +119,8 @@ interface Props {
 }
 
 export function AnalysisPage({ market, state, navigate }: Props) {
+  const t = useT(S)
+  const tc = useCommon()
   const [cat, setCat] = useState("all")
   const [sig, setSig] = useState("all")
   const [q, setQ] = useState("")
@@ -69,7 +137,7 @@ export function AnalysisPage({ market, state, navigate }: Props) {
   }, [data, cat, sig, q])
 
   if (!data) {
-    return state.error ? <p className="text-bear">Failed to load: {state.error}</p> : <Skeleton className="h-[600px] w-full rounded-xl" />
+    return state.error ? <p className="text-bear">{tc("failed").replace("{error}", state.error)}</p> : <Skeleton className="h-[600px] w-full rounded-xl" />
   }
   const a = data.analysis
   const sorted = [...a.indicators].sort((x, y) => y.score - x.score)
@@ -82,31 +150,27 @@ export function AnalysisPage({ market, state, navigate }: Props) {
       <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
         <Card>
           <CardHeader>
-            <CardTitle>Overall rating</CardTitle>
-            <CardDescription>
-              Average of trend, momentum, volatility and volume category scores
-            </CardDescription>
+            <CardTitle>{t("overall")}</CardTitle>
+            <CardDescription>{t("overallDesc")}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center gap-4">
-            <Gauge value={a.overall * 2} label={a.rating} size={220} />
+            <Gauge value={a.overall * 2} label={tc(a.rating)} size={220} />
             <div className="grid w-full grid-cols-2 gap-2">
-              <Stat icon={a.regime.trending ? TrendingUp : Waves} label="Regime" value={a.regime.trending ? "Trending" : "Ranging"} hint={`ADX ${fmtNum(a.regime.adx, 1)}`} />
-              <Stat icon={Flame} label="Volatility" value={`${fmtNum(a.regime.atr_pct, 3)}%`} hint="ATR / price" />
-              <Stat icon={GaugeIcon} label="Squeeze" value={a.regime.squeeze ? "Yes" : "No"} hint="BB width bottom 20%" />
-              <Stat icon={TrendingUp} label="Bull / Bear" value={`${a.counts.bullish} / ${a.counts.bearish}`} hint={`${a.counts.neutral} neutral`} />
+              <Stat icon={a.regime.trending ? TrendingUp : Waves} label={t("regime")} value={a.regime.trending ? t("trending") : t("ranging")} hint={`ADX ${fmtNum(a.regime.adx, 1)}`} />
+              <Stat icon={Flame} label={tc("volatility")} value={`${fmtNum(a.regime.atr_pct, 3)}%`} hint={t("atrHint")} />
+              <Stat icon={GaugeIcon} label={t("squeeze")} value={a.regime.squeeze ? t("yes") : t("no")} hint={t("squeezeHint")} />
+              <Stat icon={TrendingUp} label={t("bullBear")} value={`${a.counts.bullish} / ${a.counts.bearish}`} hint={t("neutralN", { n: a.counts.neutral })} />
             </div>
           </CardContent>
         </Card>
 
         <div className="grid gap-5 md:grid-cols-2">
-          <TopList title="Strongest bullish signals" icon={TrendingUp} items={topBull} positive />
-          <TopList title="Strongest bearish signals" icon={TrendingDown} items={topBear} />
+          <TopList title={t("topBull")} icon={TrendingUp} items={topBull} positive />
+          <TopList title={t("topBear")} icon={TrendingDown} items={topBear} />
           <Card className="md:col-span-2">
             <CardHeader>
-              <CardTitle>Category breakdown</CardTitle>
-              <CardDescription>
-                Trend tools read direction; oscillators are read for short-term reversals (overbought = bearish).
-              </CardDescription>
+              <CardTitle>{t("breakdown")}</CardTitle>
+              <CardDescription>{t("breakdownDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {Object.entries(a.categories).map(([k, v]) => {
@@ -118,13 +182,12 @@ export function AnalysisPage({ market, state, navigate }: Props) {
                     className={cn("bg-muted/40 hover:bg-muted cursor-pointer rounded-lg border p-3 text-left transition-colors", cat === k && "ring-primary ring-1")}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium capitalize">{k}</span>
+                      <span className="text-sm font-medium capitalize">{tc(k)}</span>
                       <span className={cn("num text-sm font-semibold", toneText[tone(v, 0.05)])}>{v.toFixed(2)}</span>
                     </div>
                     <ScoreBar value={v * 2} className="my-2" />
                     <div className="text-muted-foreground text-xs">
-                      {items.filter((i) => i.signal === "bullish").length} bull · {items.filter((i) => i.signal === "bearish").length} bear ·{" "}
-                      {items.length} total
+                      {t("catCounts", { bull: items.filter((i) => i.signal === "bullish").length, bear: items.filter((i) => i.signal === "bearish").length, total: items.length })}
                     </div>
                   </button>
                 )
@@ -136,10 +199,8 @@ export function AnalysisPage({ market, state, navigate }: Props) {
 
       <Card>
         <CardHeader>
-          <CardTitle>All indicators ({a.indicators.length})</CardTitle>
-          <CardDescription>
-            {market.symbol} · {market.tf} · last close ${fmtPrice(price)}
-          </CardDescription>
+          <CardTitle>{t("allInd", { n: a.indicators.length })}</CardTitle>
+          <CardDescription>{t("lastClose", { coin: market.symbol, tf: market.tf, price: fmtPrice(price) })}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -147,7 +208,7 @@ export function AnalysisPage({ market, state, navigate }: Props) {
               <TabsList>
                 {["all", "trend", "momentum", "volatility", "volume"].map((c) => (
                   <TabsTrigger key={c} value={c} className="capitalize">
-                    {c}
+                    {tc(c)}
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -156,25 +217,25 @@ export function AnalysisPage({ market, state, navigate }: Props) {
               <TabsList>
                 {["all", "bullish", "neutral", "bearish"].map((c) => (
                   <TabsTrigger key={c} value={c} className="capitalize">
-                    {c}
+                    {tc(c)}
                   </TabsTrigger>
                 ))}
               </TabsList>
             </Tabs>
             <div className="relative ml-auto w-full sm:w-60">
               <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
-              <Input placeholder="Search indicator…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
+              <Input placeholder={t("search")} value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
             </div>
           </div>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Indicator</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Value</TableHead>
-                <TableHead>Signal</TableHead>
-                <TableHead className="w-[140px]">Strength</TableHead>
-                <TableHead>Interpretation</TableHead>
+                <TableHead>{t("indicator")}</TableHead>
+                <TableHead>{t("category")}</TableHead>
+                <TableHead className="text-right">{t("value")}</TableHead>
+                <TableHead>{t("signal")}</TableHead>
+                <TableHead className="w-[140px]">{t("strength")}</TableHead>
+                <TableHead>{t("interpretation")}</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -184,7 +245,7 @@ export function AnalysisPage({ market, state, navigate }: Props) {
                   <TableCell className="font-medium">{i.name}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className="capitalize">
-                      {i.category}
+                      {tc(i.category)}
                     </Badge>
                   </TableCell>
                   <TableCell className="num text-right">{fmtValue(i, price)}</TableCell>
@@ -198,7 +259,7 @@ export function AnalysisPage({ market, state, navigate }: Props) {
                   <TableCell>
                     {LESSON_FOR[i.key] && (
                       <Button size="sm" variant="ghost" onClick={() => navigate("learning", { lesson: LESSON_FOR[i.key] })}>
-                        <BookOpen /> Learn
+                        <BookOpen /> {t("learn")}
                       </Button>
                     )}
                   </TableCell>
@@ -207,7 +268,7 @@ export function AnalysisPage({ market, state, navigate }: Props) {
               {rows.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7} className="text-muted-foreground py-8 text-center">
-                    No indicators match the filter.
+                    {t("noMatch")}
                   </TableCell>
                 </TableRow>
               )}
@@ -238,6 +299,7 @@ function Stat({ icon: Icon, label, value, hint }: { icon: typeof TrendingUp; lab
 }
 
 function TopList({ title, icon: Icon, items, positive }: { title: string; icon: typeof TrendingUp; items: IndicatorReading[]; positive?: boolean }) {
+  const t = useT(S)
   return (
     <Card className="gap-3">
       <CardHeader>
@@ -246,7 +308,7 @@ function TopList({ title, icon: Icon, items, positive }: { title: string; icon: 
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-2.5">
-        {items.length === 0 && <p className="text-muted-foreground text-sm">None right now.</p>}
+        {items.length === 0 && <p className="text-muted-foreground text-sm">{t("none")}</p>}
         {items.map((i) => (
           <div key={i.key} className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-sm">

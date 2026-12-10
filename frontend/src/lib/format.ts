@@ -1,3 +1,14 @@
+let LANG: "en" | "cs" = "en"
+
+/** Called by the i18n provider so plain formatting helpers follow the UI language. */
+export function setFormatLang(l: "en" | "cs") {
+  LANG = l
+}
+
+export function dateLocale() {
+  return LANG === "cs" ? "cs-CZ" : "en-GB"
+}
+
 export function fmtPrice(v: number | null | undefined, ref?: number): string {
   if (v == null || !Number.isFinite(v)) return "–"
   const base = Math.abs(ref ?? v)
@@ -20,7 +31,11 @@ export function fmtNum(v: number | null | undefined, digits = 2): string {
 }
 
 export function fmtTime(ts: number): string {
-  return new Date(ts * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+  return new Date(ts * 1000).toLocaleString(dateLocale(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+}
+
+export function fmtDateTime(ts: number): string {
+  return new Date(ts * 1000).toLocaleString(dateLocale(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
 }
 
 export function tone(v: number | null | undefined, eps = 0): "bull" | "bear" | "neutral" {
@@ -35,7 +50,7 @@ export function ratingTone(r: string): "bull" | "bear" | "neutral" {
 }
 
 export function tfLabel(tf: string): string {
-  return { "1m": "1 min", "3m": "3 min", "5m": "5 min", "15m": "15 min", "30m": "30 min", "1h": "1 hour" }[tf] ?? tf
+  return { "1m": "1 min", "3m": "3 min", "5m": "5 min", "15m": "15 min", "30m": "30 min", "1h": LANG === "cs" ? "1 hodina" : "1 hour" }[tf] ?? tf
 }
 
 export function horizonLabel(stepSeconds: number, steps: number): string {

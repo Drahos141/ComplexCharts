@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import type { Point, Signal } from "@/lib/types"
 import { CHART_COLORS } from "@/components/PriceChart"
+import { useCommon } from "@/lib/i18n"
 
 const TZ = -new Date().getTimezoneOffset() * 60
 
@@ -89,6 +90,7 @@ export function Sparkline({ values, className, height = 36 }: { values: number[]
 
 /** Semicircle gauge for a score in [-1, 1]. */
 export function Gauge({ value, label, size = 180 }: { value: number; label: string; size?: number }) {
+  const tc = useCommon()
   const v = Math.max(-1, Math.min(1, value))
   const angle = Math.PI * (1 - (v + 1) / 2)
   const r = size / 2 - 12
@@ -118,17 +120,18 @@ export function Gauge({ value, label, size = 180 }: { value: number; label: stri
       </svg>
       <div className="-mt-1 text-center">
         <div className="text-lg font-semibold">{label}</div>
-        <div className="text-muted-foreground num text-xs">score {v >= 0 ? "+" : ""}{v.toFixed(2)}</div>
+        <div className="text-muted-foreground num text-xs">{tc("score")} {v >= 0 ? "+" : ""}{v.toFixed(2)}</div>
       </div>
     </div>
   )
 }
 
 export function SignalBadge({ signal }: { signal: Signal }) {
+  const tc = useCommon()
   const variant = signal === "bullish" ? "bull" : signal === "bearish" ? "bear" : "neutral"
   return (
     <Badge variant={variant} className="capitalize">
-      {signal}
+      {tc(signal)}
     </Badge>
   )
 }

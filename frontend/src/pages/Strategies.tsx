@@ -15,6 +15,76 @@ import { usePoll } from "@/lib/api"
 import { fmtPct, fmtPrice, fmtTime, tone, toneText } from "@/lib/format"
 import type { BacktestResponse, CompareResponse, CompareRow } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { defineStrings, useCommon, useLang, useT } from "@/lib/i18n"
+
+const S = defineStrings({
+  en: {
+    noFees: "No fees",
+    maker: "Maker 0.015%",
+    taker: "Taker 0.045%",
+    retail: "Retail 0.1%",
+    lab: "Strategy lab - {coin} {tf}",
+    labDesc: "9 algorithmic strategies backtested on the last 1000 candles. Signals on bar close, position held next bar, fees on every position change. Click a row for details.",
+    strategy: "Strategy",
+    style: "Style",
+    now: "Now",
+    ret: "Return",
+    vsBh: "vs B&H",
+    trades: "Trades",
+    winRate: "Win rate",
+    pf: "Profit F.",
+    maxDd: "Max DD",
+    learn: "Learn this strategy",
+    totalReturn: "Total return",
+    buyHold: "Buy & hold",
+    avgTrade: "Avg trade",
+    exposure: "Time in market",
+    equity: "Strategy equity",
+    period: "{from} → {to} · {bars} bars · {source}",
+    negAvg: "Average trade is negative after fees. On low timeframes fees and noise eat most edges - try a higher timeframe, the maker-fee setting, or a strategy with fewer, larger trades.",
+    closed: "{n} closed{open} (last 50 shown)",
+    plusOpen: " + 1 open",
+    openAt: "open @ {price}",
+    bars: "{n} bars",
+    noTrades: "No closed trades in this window.",
+    LONG: "LONG",
+    SHORT: "SHORT",
+    FLAT: "FLAT",
+  },
+  cs: {
+    noFees: "Bez poplatků",
+    maker: "Maker 0,015 %",
+    taker: "Taker 0,045 %",
+    retail: "Retail 0,1 %",
+    lab: "Laboratoř strategií - {coin} {tf}",
+    labDesc: "9 algoritmických strategií otestovaných na posledních 1000 svíčkách. Signály při zavření svíčky, pozice držená další svíčku, poplatky při každé změně pozice. Kliknutím na řádek zobrazíš detail.",
+    strategy: "Strategie",
+    style: "Styl",
+    now: "Teď",
+    ret: "Výnos",
+    vsBh: "vs B&H",
+    trades: "Obchody",
+    winRate: "Úspěšnost",
+    pf: "Profit F.",
+    maxDd: "Max DD",
+    learn: "Lekce k této strategii",
+    totalReturn: "Celkový výnos",
+    buyHold: "Buy & hold",
+    avgTrade: "Průměrný obchod",
+    exposure: "Čas v trhu",
+    equity: "Kapitál strategie",
+    period: "{from} → {to} · {bars} svíček · {source}",
+    negAvg: "Průměrný obchod je po poplatcích záporný. Na nízkých timeframech sežerou poplatky a šum většinu výhody - zkus vyšší timeframe, maker poplatky nebo strategii s menším počtem větších obchodů.",
+    closed: "{n} uzavřených{open} (zobrazeno posledních 50)",
+    plusOpen: " + 1 otevřený",
+    openAt: "otevřeno @ {price}",
+    bars: "{n} svíček",
+    noTrades: "V tomto okně nejsou žádné uzavřené obchody.",
+    LONG: "LONG",
+    SHORT: "SHORT",
+    FLAT: "BEZ POZICE",
+  },
+})
 
 interface Props {
   market: Market
@@ -25,13 +95,16 @@ interface Props {
 type SortKey = "total_return_pct" | "win_rate" | "sharpe" | "max_drawdown_pct" | "trades" | "profit_factor"
 
 const FEES = [
-  { v: "0", label: "No fees" },
-  { v: "0.015", label: "Maker 0.015%" },
-  { v: "0.045", label: "Taker 0.045%" },
-  { v: "0.1", label: "Retail 0.1%" },
-]
+  { v: "0", label: "noFees" },
+  { v: "0.015", label: "maker" },
+  { v: "0.045", label: "taker" },
+  { v: "0.1", label: "retail" },
+] as const
 
 export function StrategiesPage({ market, initial, navigate }: Props) {
+  const t = useT(S)
+  const tc = useCommon()
+  const { lang } = useLang()
   const [fee, setFee] = useState("0.045")
   const [selected, setSelected] = useState<string>(initial ?? "ema_cross")
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "total_return_pct", desc: true })
@@ -39,7 +112,7 @@ export function StrategiesPage({ market, initial, navigate }: Props) {
     if (initial) setSelected(initial)
   }, [initial])
 
-  const q = `symbol=${market.symbol}&tf=${market.tf}&fee=${fee}`
+  const q = `symbol=${market.symbol}&tf=${market.tf}&fee=${fee}&lang=${lang}`
   const compare = usePoll<CompareResponse>(`/api/backtest/compare?${q}`, 60000)
   const detail = usePoll<BacktestResponse>(`/api/backtest?${q}&strategy=${selected}`, 60000)
 
@@ -58,11 +131,11 @@ export function StrategiesPage({ market, initial, navigate }: Props) {
     () =>
       d
         ? [
-            { data: d.benchmark, color: "rgba(148,163,184,0.7)", title: "Buy & hold", dashed: true, width: 1 as const },
-            { data: d.equity, color: CHART_COLORS.forecast, title: "Strategy", width: 2 as const },
+            { data: d.benchmark, color: "rgba(148,163,184,0.7)", title: t("buyHold"), dashed: true, width: 1 as const },
+            { data: d.equity, color: CHART_COLORS.forecast, title: t("strategy"), width: 2 as const },
           ]
         : [],
-    [d]
+    [d, t]
   )
 
   const header = (k: SortKey, label: string) => (
@@ -79,12 +152,9 @@ export function StrategiesPage({ market, initial, navigate }: Props) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Bot className="size-4" /> Strategy lab - {market.symbol} {market.tf}
+            <Bot className="size-4" /> {t("lab", { coin: market.symbol, tf: market.tf })}
           </CardTitle>
-          <CardDescription>
-            9 algorithmic strategies backtested on the last 1000 candles. Signals on bar close, position held next bar,
-            fees on every position change. Click a row for details.
-          </CardDescription>
+          <CardDescription>{t("labDesc")}</CardDescription>
           <CardAction>
             <Select value={fee} onValueChange={setFee}>
               <SelectTrigger size="sm" className="w-[150px]">
@@ -93,7 +163,7 @@ export function StrategiesPage({ market, initial, navigate }: Props) {
               <SelectContent>
                 {FEES.map((f) => (
                   <SelectItem key={f.v} value={f.v}>
-                    {f.label}
+                    {t(f.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -105,15 +175,15 @@ export function StrategiesPage({ market, initial, navigate }: Props) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Strategy</TableHead>
-                  <TableHead>Style</TableHead>
-                  <TableHead>Now</TableHead>
-                  {header("total_return_pct", "Return")}
-                  <TableHead className="text-right">vs B&H</TableHead>
-                  {header("trades", "Trades")}
-                  {header("win_rate", "Win rate")}
-                  {header("profit_factor", "Profit F.")}
-                  {header("max_drawdown_pct", "Max DD")}
+                  <TableHead>{t("strategy")}</TableHead>
+                  <TableHead>{t("style")}</TableHead>
+                  <TableHead>{t("now")}</TableHead>
+                  {header("total_return_pct", t("ret"))}
+                  <TableHead className="text-right">{t("vsBh")}</TableHead>
+                  {header("trades", t("trades"))}
+                  {header("win_rate", t("winRate"))}
+                  {header("profit_factor", t("pf"))}
+                  {header("max_drawdown_pct", t("maxDd"))}
                   {header("sharpe", "Sharpe")}
                 </TableRow>
               </TableHeader>
@@ -148,7 +218,7 @@ export function StrategiesPage({ market, initial, navigate }: Props) {
               </TableBody>
             </Table>
           ) : compare.error ? (
-            <p className="text-bear text-sm">Failed to load: {compare.error}</p>
+            <p className="text-bear text-sm">{tc("failed").replace("{error}", compare.error)}</p>
           ) : (
             <Skeleton className="h-72 w-full" />
           )}
@@ -158,12 +228,12 @@ export function StrategiesPage({ market, initial, navigate }: Props) {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Card>
           <CardHeader>
-            <CardTitle>{d?.name ?? "Loading…"}</CardTitle>
+            <CardTitle>{d?.name ?? tc("loading")}</CardTitle>
             <CardDescription>{d?.description}</CardDescription>
             <CardAction>
               {d && (
                 <Button size="sm" variant="outline" onClick={() => navigate("learning", { lesson: d.lesson })}>
-                  <BookOpen /> Learn this strategy
+                  <BookOpen /> {t("learn")}
                 </Button>
               )}
             </CardAction>
@@ -172,28 +242,27 @@ export function StrategiesPage({ market, initial, navigate }: Props) {
             {d ? (
               <>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <Kpi label="Total return" value={fmtPct(d.metrics.total_return_pct)} tn={tone(d.metrics.total_return_pct)} />
-                  <Kpi label="Buy & hold" value={fmtPct(d.metrics.buy_hold_pct)} tn={tone(d.metrics.buy_hold_pct)} />
-                  <Kpi label="Avg trade" value={fmtPct(d.metrics.avg_trade_pct, 3)} tn={tone(d.metrics.avg_trade_pct)} />
-                  <Kpi label="Time in market" value={`${(d.metrics.exposure * 100).toFixed(0)}%`} />
+                  <Kpi label={t("totalReturn")} value={fmtPct(d.metrics.total_return_pct)} tn={tone(d.metrics.total_return_pct)} />
+                  <Kpi label={t("buyHold")} value={fmtPct(d.metrics.buy_hold_pct)} tn={tone(d.metrics.buy_hold_pct)} />
+                  <Kpi label={t("avgTrade")} value={fmtPct(d.metrics.avg_trade_pct, 3)} tn={tone(d.metrics.avg_trade_pct)} />
+                  <Kpi label={t("exposure")} value={`${(d.metrics.exposure * 100).toFixed(0)}%`} />
                 </div>
                 <TimeLineChart lines={lines} height={300} percentBase={1} />
                 <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                   <span className="flex items-center gap-1.5">
-                    <span className="h-0.5 w-4 rounded" style={{ background: CHART_COLORS.forecast }} /> Strategy equity
+                    <span className="h-0.5 w-4 rounded" style={{ background: CHART_COLORS.forecast }} /> {t("equity")}
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="h-0.5 w-4 rounded bg-slate-400" /> Buy & hold
+                    <span className="h-0.5 w-4 rounded bg-slate-400" /> {t("buyHold")}
                   </span>
                   <span className="ml-auto">
-                    {fmtTime(d.period.start)} → {fmtTime(d.period.end)} · {d.period.bars} bars · {d.source}
+                    {t("period", { from: fmtTime(d.period.start), to: fmtTime(d.period.end), bars: d.period.bars, source: d.source })}
                   </span>
                 </div>
                 {d.metrics.trades > 0 && d.metrics.avg_trade_pct < 0 && (
                   <div className="bg-warn/10 text-warn flex gap-2 rounded-lg p-3 text-xs leading-relaxed">
                     <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                    Average trade is negative after fees. On low timeframes fees and noise eat most edges - try a higher
-                    timeframe, the maker-fee setting, or a strategy with fewer, larger trades.
+                    {t("negAvg")}
                   </div>
                 )}
               </>
@@ -205,38 +274,38 @@ export function StrategiesPage({ market, initial, navigate }: Props) {
 
         <Card className="gap-3">
           <CardHeader>
-            <CardTitle>Trades</CardTitle>
-            <CardDescription>{d ? `${d.metrics.trades} closed${d.open_trade ? " + 1 open" : ""} (last 50 shown)` : ""}</CardDescription>
+            <CardTitle>{t("trades")}</CardTitle>
+            <CardDescription>{d ? t("closed", { n: d.metrics.trades, open: d.open_trade ? t("plusOpen") : "" }) : ""}</CardDescription>
           </CardHeader>
           <CardContent>
             {d?.open_trade && (
               <div className="bg-primary/10 mb-3 flex items-center justify-between rounded-lg p-2.5 text-xs">
                 <span>
                   <Badge variant={d.open_trade.side === "long" ? "bull" : "bear"} className="mr-2 uppercase">
-                    {d.open_trade.side}
+                    {tc(d.open_trade.side)}
                   </Badge>
-                  open @ {fmtPrice(d.open_trade.entry)}
+                  {t("openAt", { price: fmtPrice(d.open_trade.entry) })}
                 </span>
                 <span className={cn("num font-semibold", toneText[tone(d.open_trade.pnl_pct)])}>{fmtPct(d.open_trade.pnl_pct)}</span>
               </div>
             )}
             <ScrollArea className="h-[400px] pr-3">
               <div className="flex flex-col gap-1.5">
-                {[...(d?.trades ?? [])].reverse().map((t, i) => (
+                {[...(d?.trades ?? [])].reverse().map((tr, i) => (
                   <div key={i} className="hover:bg-muted/50 grid grid-cols-[52px_1fr_auto] items-center gap-2 rounded-md px-1.5 py-1 text-xs">
-                    <Badge variant={t.side === "long" ? "bull" : "bear"} className="w-full uppercase">
-                      {t.side}
+                    <Badge variant={tr.side === "long" ? "bull" : "bear"} className="w-full uppercase">
+                      {tc(tr.side)}
                     </Badge>
                     <div className="text-muted-foreground num">
-                      <div>{fmtTime(t.entry_time)}</div>
+                      <div>{fmtTime(tr.entry_time)}</div>
                       <div>
-                        {fmtPrice(t.entry)} → {fmtPrice(t.exit)} · {t.bars} bars
+                        {fmtPrice(tr.entry)} → {fmtPrice(tr.exit)} · {t("bars", { n: tr.bars })}
                       </div>
                     </div>
-                    <span className={cn("num font-semibold", toneText[tone(t.pnl_pct)])}>{fmtPct(t.pnl_pct)}</span>
+                    <span className={cn("num font-semibold", toneText[tone(tr.pnl_pct)])}>{fmtPct(tr.pnl_pct)}</span>
                   </div>
                 ))}
-                {d && d.trades.length === 0 && <p className="text-muted-foreground py-6 text-center text-sm">No closed trades in this window.</p>}
+                {d && d.trades.length === 0 && <p className="text-muted-foreground py-6 text-center text-sm">{t("noTrades")}</p>}
               </div>
             </ScrollArea>
           </CardContent>
@@ -247,9 +316,10 @@ export function StrategiesPage({ market, initial, navigate }: Props) {
 }
 
 function PositionBadge({ pos }: { pos: CompareRow["current_position"] }) {
-  if (pos > 0) return <Badge variant="bull">LONG</Badge>
-  if (pos < 0) return <Badge variant="bear">SHORT</Badge>
-  return <Badge variant="neutral">FLAT</Badge>
+  const t = useT(S)
+  if (pos > 0) return <Badge variant="bull">{t("LONG")}</Badge>
+  if (pos < 0) return <Badge variant="bear">{t("SHORT")}</Badge>
+  return <Badge variant="neutral">{t("FLAT")}</Badge>
 }
 
 function Kpi({ label, value, tn = "neutral" }: { label: string; value: string; tn?: "bull" | "bear" | "neutral" }) {

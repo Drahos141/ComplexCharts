@@ -21,6 +21,96 @@ import { usePoll } from "@/lib/api"
 import { fmtPct, fmtPrice, horizonLabel, ratingTone, tfLabel, tone, toneText } from "@/lib/format"
 import { TIMEFRAMES, type AnalysisResponse, type OverviewResponse } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { defineStrings, useCommon, useT } from "@/lib/i18n"
+
+const S = defineStrings({
+  en: {
+    perp: "/ USD perp",
+    last5h: "5m · last 5h",
+    chartDesc: "Candles with ensemble forecast for the next {h} bars{span} and 68% / 95% confidence bands",
+    forecast: "Forecast",
+    off: "off",
+    mtf: "Multi-timeframe predictions",
+    mtfDesc: "Fast ensemble forecast for the next 5 bars on every timeframe. Click a cell to open that chart.",
+    coin: "Coin",
+    cellTip: "{coin} {tf}: indicators say {rating} ({score}); recent directional hit-rate {hit}.",
+    consensus: "Indicator consensus",
+    consensusDesc: "{n} indicators on {coin} {tf}",
+    details: "Details",
+    signal: "Algo trade signal",
+    signalDesc: "Forecast + indicator blend, ATR-based risk",
+    confidence: "Confidence",
+    model: "Model",
+    indicators: "Indicators",
+    entry: "Entry",
+    stopLoss: "Stop loss",
+    takeProfit: "Take profit",
+    positionSize: "Position size",
+    account: "Account $",
+    risk: "Risk %",
+    size: "Size",
+    notional: "Notional",
+    leverage: "Leverage",
+    highLev: "High leverage - consider lower risk % or wider timeframe.",
+    ensemble: "Ensemble forecast",
+    ensembleDesc: "{n} models · +{h} ahead",
+    how: "How?",
+    target: "Target price",
+    pDown: "P(down)",
+    pUp: "P(up)",
+    range68: "68% range",
+    hitRate: "Hit rate",
+    footnote: "Hit rate / MAE measured out-of-sample on the last {n} overlapping forecast origins - a rough guide, not a guarantee.",
+    models: "Prediction models",
+    modelsDesc: "Each model is evaluated walk-forward on recent data; ensemble weight ∝ 1 / error. Skill > 0 means it beat the 'no change' forecast.",
+    family: "Family",
+    skill: "Skill",
+    weight: "Ensemble weight",
+  },
+  cs: {
+    perp: "/ USD perp",
+    last5h: "5m · posledních 5 h",
+    chartDesc: "Svíčky s ensemble předpovědí na dalších {h} svíček{span} a pásmy spolehlivosti 68 % / 95 %",
+    forecast: "Předpověď",
+    off: "vyp",
+    mtf: "Předpovědi napříč timeframy",
+    mtfDesc: "Rychlá ensemble předpověď na dalších 5 svíček na každém timeframu. Kliknutím na buňku otevřeš graf.",
+    coin: "Mince",
+    cellTip: "{coin} {tf}: indikátory říkají {rating} ({score}); nedávná úspěšnost směru {hit}.",
+    consensus: "Shoda indikátorů",
+    consensusDesc: "{n} indikátorů na {coin} {tf}",
+    details: "Detail",
+    signal: "Algo obchodní signál",
+    signalDesc: "Kombinace předpovědi a indikátorů, riziko podle ATR",
+    confidence: "Jistota",
+    model: "Model",
+    indicators: "Indikátory",
+    entry: "Vstup",
+    stopLoss: "Stop loss",
+    takeProfit: "Take profit",
+    positionSize: "Velikost pozice",
+    account: "Účet $",
+    risk: "Riziko %",
+    size: "Velikost",
+    notional: "Hodnota",
+    leverage: "Páka",
+    highLev: "Vysoká páka - zvaž nižší riziko % nebo vyšší timeframe.",
+    ensemble: "Ensemble předpověď",
+    ensembleDesc: "{n} modelů · +{h} dopředu",
+    how: "Jak?",
+    target: "Cílová cena",
+    pDown: "P(pokles)",
+    pUp: "P(růst)",
+    range68: "Rozpětí 68 %",
+    hitRate: "Úspěšnost",
+    footnote: "Úspěšnost / MAE měřené mimo vzorek na posledních {n} překrývajících se předpovědích - orientační, ne záruka.",
+    models: "Predikční modely",
+    modelsDesc: "Každý model se hodnotí walk-forward na nedávných datech; váha v ensemble ∝ 1 / chyba. Skill > 0 znamená, že porazil předpověď 'beze změny'.",
+    family: "Typ",
+    skill: "Skill",
+    weight: "Váha v ensemble",
+  },
+})
 
 interface Props {
   market: Market
@@ -38,6 +128,8 @@ const OVERLAYS: { key: Overlay; label: string; color: string }[] = [
 ]
 
 export function Dashboard({ market, setMarket, state, navigate }: Props) {
+  const t = useT(S)
+  const tc = useCommon()
   const overview = usePoll<OverviewResponse>("/api/overview", 30000)
   const [overlays, setOverlays] = useState<Set<Overlay>>(new Set(["ema", "vwap"]))
   const [osc, setOsc] = useState<Oscillator>("rsi")
@@ -74,17 +166,17 @@ export function Dashboard({ market, setMarket, state, navigate }: Props) {
                   <div className="flex items-center gap-2">
                     <span className="size-2.5 rounded-full" style={{ background: COIN_COLOR[c.symbol] }} />
                     <span className="font-semibold">{c.symbol}</span>
-                    <span className="text-muted-foreground text-xs">/ USD perp</span>
+                    <span className="text-muted-foreground text-xs">{t("perp")}</span>
                   </div>
                   <div className="num mt-1.5 text-2xl font-semibold tracking-tight">${fmtPrice(c.price)}</div>
                   <div className={cn("num text-sm font-medium", toneText[tone(c.change24h)])}>{fmtPct(c.change24h)} 24h</div>
                 </div>
-                <Badge variant={ratingTone(tf5.rating)}>{tf5.rating}</Badge>
+                <Badge variant={ratingTone(tf5.rating)}>{tc(tf5.rating)}</Badge>
               </div>
               <Sparkline values={tf5.spark} className="mt-2" />
               <div className="text-muted-foreground num mt-1 flex justify-between text-[11px]">
                 <span>L {fmtPrice(c.low24h)}</span>
-                <span>5m · last 5h</span>
+                <span>{t("last5h")}</span>
                 <span>H {fmtPrice(c.high24h)}</span>
               </div>
             </button>
@@ -104,12 +196,11 @@ export function Dashboard({ market, setMarket, state, navigate }: Props) {
               {data && <span className="num text-muted-foreground ml-1 text-sm font-normal">${fmtPrice(data.forecast.last_price)}</span>}
             </CardTitle>
             <CardDescription>
-              Candles with ensemble forecast for the next {market.horizon} bars
-              {data && ` (${horizonLabel(data.forecast.step_seconds, market.horizon)})`} and 68% / 95% confidence bands
+              {t("chartDesc", { h: market.horizon, span: data ? ` (${horizonLabel(data.forecast.step_seconds, market.horizon)})` : "" })}
             </CardDescription>
             <CardAction className="flex items-center gap-4">
               <Label className="text-muted-foreground text-xs">
-                <Switch checked={showForecast} onCheckedChange={setShowForecast} /> Forecast
+                <Switch checked={showForecast} onCheckedChange={setShowForecast} /> {t("forecast")}
               </Label>
               <Label className="text-muted-foreground text-xs">
                 <Switch checked={showLevels} onCheckedChange={setShowLevels} /> SL / TP
@@ -135,7 +226,7 @@ export function Dashboard({ market, setMarket, state, navigate }: Props) {
                 <TabsList className="h-8">
                   {(["rsi", "macd", "stoch", "none"] as const).map((k) => (
                     <TabsTrigger key={k} value={k} className="px-2 text-xs uppercase">
-                      {k === "none" ? "off" : k}
+                      {k === "none" ? t("off") : k}
                     </TabsTrigger>
                   ))}
                 </TabsList>
@@ -151,7 +242,7 @@ export function Dashboard({ market, setMarket, state, navigate }: Props) {
                 resetKey={`${market.symbol}-${market.tf}-${market.horizon}`}
               />
             ) : state.error ? (
-              <div className="text-bear flex h-[600px] items-center justify-center text-sm">Failed to load: {state.error}</div>
+              <div className="text-bear flex h-[600px] items-center justify-center text-sm">{tc("failed").replace("{error}", state.error)}</div>
             ) : (
               <Skeleton className="h-[600px] w-full" />
             )}
@@ -168,17 +259,15 @@ export function Dashboard({ market, setMarket, state, navigate }: Props) {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_370px]">
         <Card>
           <CardHeader>
-            <CardTitle>Multi-timeframe predictions</CardTitle>
-            <CardDescription>
-              Fast ensemble forecast for the next 5 bars on every timeframe. Click a cell to open that chart.
-            </CardDescription>
+            <CardTitle>{t("mtf")}</CardTitle>
+            <CardDescription>{t("mtfDesc")}</CardDescription>
           </CardHeader>
           <CardContent>
             {overview.data ? (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Coin</TableHead>
+                    <TableHead>{t("coin")}</TableHead>
                     {TIMEFRAMES.map((tf) => (
                       <TableHead key={tf} className="text-center">
                         {tf} <span className="text-muted-foreground/60 normal-case">→ +{horizonLabel(tfSeconds(tf), 5)}</span>
@@ -193,15 +282,15 @@ export function Dashboard({ market, setMarket, state, navigate }: Props) {
                         <span className="mr-2 inline-block size-2 rounded-full" style={{ background: COIN_COLOR[c.symbol] }} />
                         {c.symbol}
                       </TableCell>
-                      {c.timeframes.map((t) => {
-                        const tn = tone(t.prob_up - 0.5, 0.02)
-                        const active = c.symbol === market.symbol && t.tf === market.tf
+                      {c.timeframes.map((tfr) => {
+                        const tn = tone(tfr.prob_up - 0.5, 0.02)
+                        const active = c.symbol === market.symbol && tfr.tf === market.tf
                         return (
-                          <TableCell key={t.tf} className="p-1">
+                          <TableCell key={tfr.tf} className="p-1">
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <button
-                                  onClick={() => setMarket((m) => ({ ...m, symbol: c.symbol, tf: t.tf }))}
+                                  onClick={() => setMarket((m) => ({ ...m, symbol: c.symbol, tf: tfr.tf }))}
                                   className={cn(
                                     "flex w-full cursor-pointer flex-col items-center rounded-md px-2 py-1.5 transition-colors",
                                     tn === "bull" ? "bg-bull/10 hover:bg-bull/20" : tn === "bear" ? "bg-bear/10 hover:bg-bear/20" : "bg-muted/50 hover:bg-muted",
@@ -210,14 +299,13 @@ export function Dashboard({ market, setMarket, state, navigate }: Props) {
                                 >
                                   <span className={cn("num flex items-center gap-0.5 text-sm font-semibold", toneText[tn])}>
                                     {tn === "bull" ? <ArrowUpRight className="size-3.5" /> : tn === "bear" ? <ArrowDownRight className="size-3.5" /> : <Minus className="size-3.5" />}
-                                    {fmtPct(t.change_pct, 3)}
+                                    {fmtPct(tfr.change_pct, 3)}
                                   </span>
-                                  <span className="text-muted-foreground num text-[10px]">P↑ {(t.prob_up * 100).toFixed(0)}% · {t.rating}</span>
+                                  <span className="text-muted-foreground num text-[10px]">P↑ {(tfr.prob_up * 100).toFixed(0)}% · {tc(tfr.rating)}</span>
                                 </button>
                               </TooltipTrigger>
                               <TooltipContent>
-                                {c.symbol} {t.tf}: indicators say {t.rating} ({t.score.toFixed(2)}); recent directional hit-rate{" "}
-                                {t.hit_rate != null ? `${(t.hit_rate * 100).toFixed(0)}%` : "n/a"}.
+                                {t("cellTip", { coin: c.symbol, tf: tfr.tf, rating: tc(tfr.rating), score: tfr.score.toFixed(2), hit: tfr.hit_rate != null ? `${(tfr.hit_rate * 100).toFixed(0)}%` : "n/a" })}
                               </TooltipContent>
                             </Tooltip>
                           </TableCell>
@@ -235,33 +323,33 @@ export function Dashboard({ market, setMarket, state, navigate }: Props) {
 
         <Card>
           <CardHeader>
-            <CardTitle>Indicator consensus</CardTitle>
-            <CardDescription>{data ? `${data.analysis.indicators.length} indicators on ${market.symbol} ${market.tf}` : "Loading…"}</CardDescription>
+            <CardTitle>{t("consensus")}</CardTitle>
+            <CardDescription>{data ? t("consensusDesc", { n: data.analysis.indicators.length, coin: market.symbol, tf: market.tf }) : tc("loading")}</CardDescription>
             <CardAction>
               <Button size="sm" variant="outline" onClick={() => navigate("analysis")}>
-                Details
+                {t("details")}
               </Button>
             </CardAction>
           </CardHeader>
           <CardContent>
             {data ? (
               <div className="flex flex-col gap-4">
-                <Gauge value={data.analysis.overall * 2} label={data.analysis.rating} />
+                <Gauge value={data.analysis.overall * 2} label={tc(data.analysis.rating)} />
                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
                   <div className="bg-bull/10 text-bull rounded-md py-1.5">
-                    <div className="num text-base font-semibold">{data.analysis.counts.bullish}</div>bullish
+                    <div className="num text-base font-semibold">{data.analysis.counts.bullish}</div>{tc("bullish")}
                   </div>
                   <div className="bg-muted text-muted-foreground rounded-md py-1.5">
-                    <div className="num text-base font-semibold">{data.analysis.counts.neutral}</div>neutral
+                    <div className="num text-base font-semibold">{data.analysis.counts.neutral}</div>{tc("neutral")}
                   </div>
                   <div className="bg-bear/10 text-bear rounded-md py-1.5">
-                    <div className="num text-base font-semibold">{data.analysis.counts.bearish}</div>bearish
+                    <div className="num text-base font-semibold">{data.analysis.counts.bearish}</div>{tc("bearish")}
                   </div>
                 </div>
                 <div className="flex flex-col gap-2.5">
                   {Object.entries(data.analysis.categories).map(([k, v]) => (
                     <div key={k} className="grid grid-cols-[80px_1fr_44px] items-center gap-2 text-xs">
-                      <span className="text-muted-foreground capitalize">{k}</span>
+                      <span className="text-muted-foreground capitalize">{tc(k)}</span>
                       <ScoreBar value={v * 2} />
                       <span className={cn("num text-right", toneText[tone(v, 0.05)])}>{v.toFixed(2)}</span>
                     </div>
@@ -286,6 +374,8 @@ function tfSeconds(tf: string) {
 }
 
 function SignalCard({ data }: { data: AnalysisResponse | null }) {
+  const tr = useT(S)
+  const tc = useCommon()
   const [account, setAccount] = useState("1000")
   const [risk, setRisk] = useState("1")
   if (!data) return <Skeleton className="h-[330px] rounded-xl" />
@@ -303,9 +393,9 @@ function SignalCard({ data }: { data: AnalysisResponse | null }) {
     <Card className="gap-4">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Target className="size-4" /> Algo trade signal
+          <Target className="size-4" /> {tr("signal")}
         </CardTitle>
-        <CardDescription>Forecast + indicator blend, ATR-based risk</CardDescription>
+        <CardDescription>{tr("signalDesc")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
@@ -315,10 +405,10 @@ function SignalCard({ data }: { data: AnalysisResponse | null }) {
               t === "bull" ? "bg-bull/15 text-bull" : t === "bear" ? "bg-bear/15 text-bear" : "bg-muted text-muted-foreground"
             )}
           >
-            {s.action}
+            {tc(s.action)}
           </div>
           <div className="text-right">
-            <div className="text-muted-foreground text-xs">Confidence</div>
+            <div className="text-muted-foreground text-xs">{tr("confidence")}</div>
             <div className="num text-xl font-semibold">{(s.confidence * 100).toFixed(0)}%</div>
           </div>
         </div>
@@ -328,16 +418,16 @@ function SignalCard({ data }: { data: AnalysisResponse | null }) {
         />
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="text-muted-foreground flex items-center justify-between rounded-md border px-2 py-1.5">
-            Model <span className={cn("num font-medium", toneText[tone(s.model_score, 0.05)])}>{s.model_score.toFixed(2)}</span>
+            {tr("model")} <span className={cn("num font-medium", toneText[tone(s.model_score, 0.05)])}>{s.model_score.toFixed(2)}</span>
           </div>
           <div className="text-muted-foreground flex items-center justify-between rounded-md border px-2 py-1.5">
-            Indicators <span className={cn("num font-medium", toneText[tone(s.indicator_score, 0.05)])}>{s.indicator_score.toFixed(2)}</span>
+            {tr("indicators")} <span className={cn("num font-medium", toneText[tone(s.indicator_score, 0.05)])}>{s.indicator_score.toFixed(2)}</span>
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center">
-          <Level label="Entry" value={fmtPrice(s.entry)} />
-          <Level label="Stop loss" value={sl != null ? fmtPrice(sl) : "–"} className="text-bear" />
-          <Level label="Take profit" value={tp != null ? fmtPrice(tp) : "–"} className="text-bull" />
+          <Level label={tr("entry")} value={fmtPrice(s.entry)} />
+          <Level label={tr("stopLoss")} value={sl != null ? fmtPrice(sl) : "–"} className="text-bear" />
+          <Level label={tr("takeProfit")} value={tp != null ? fmtPrice(tp) : "–"} className="text-bull" />
         </div>
         <div className="text-muted-foreground flex justify-between text-xs">
           <span>R:R 1 : {s.risk_reward.toFixed(2)}</span>
@@ -354,26 +444,26 @@ function SignalCard({ data }: { data: AnalysisResponse | null }) {
         <Separator />
         <div>
           <div className="mb-2 flex items-center gap-1.5 text-xs font-medium">
-            <Calculator className="size-3.5" /> Position size
+            <Calculator className="size-3.5" /> {tr("positionSize")}
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="flex flex-col gap-1">
-              <Label className="text-muted-foreground text-[11px]">Account $</Label>
+              <Label className="text-muted-foreground text-[11px]">{tr("account")}</Label>
               <Input value={account} onChange={(e) => setAccount(e.target.value)} className="num h-8" inputMode="decimal" />
             </div>
             <div className="flex flex-col gap-1">
-              <Label className="text-muted-foreground text-[11px]">Risk %</Label>
+              <Label className="text-muted-foreground text-[11px]">{tr("risk")}</Label>
               <Input value={risk} onChange={(e) => setRisk(e.target.value)} className="num h-8" inputMode="decimal" />
             </div>
           </div>
           <div className="num mt-2 grid grid-cols-3 gap-2 text-center text-xs">
-            <Level label="Size" value={`${qty.toFixed(qty < 1 ? 4 : 2)} ${data.symbol}`} />
-            <Level label="Notional" value={`$${notional.toFixed(0)}`} />
-            <Level label="Leverage" value={`${lev.toFixed(1)}x`} className={lev > 10 ? "text-bear" : undefined} />
+            <Level label={tr("size")} value={`${qty.toFixed(qty < 1 ? 4 : 2)} ${data.symbol}`} />
+            <Level label={tr("notional")} value={`$${notional.toFixed(0)}`} />
+            <Level label={tr("leverage")} value={`${lev.toFixed(1)}x`} className={lev > 10 ? "text-bear" : undefined} />
           </div>
           {lev > 10 && (
             <p className="text-bear mt-2 flex items-center gap-1 text-[11px]">
-              <ShieldAlert className="size-3" /> High leverage - consider lower risk % or wider timeframe.
+              <ShieldAlert className="size-3" /> {tr("highLev")}
             </p>
           )}
         </div>
@@ -392,6 +482,7 @@ function Level({ label, value, className }: { label: string; value: string; clas
 }
 
 function ForecastCard({ data, navigate }: { data: AnalysisResponse | null; navigate: Props["navigate"] }) {
+  const t = useT(S)
   if (!data) return <Skeleton className="h-[220px] rounded-xl" />
   const f = data.forecast
   const tn = tone(f.change_pct)
@@ -399,42 +490,41 @@ function ForecastCard({ data, navigate }: { data: AnalysisResponse | null; navig
     <Card className="gap-4">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Sparkles className="size-4" /> Ensemble forecast
+          <Sparkles className="size-4" /> {t("ensemble")}
         </CardTitle>
         <CardDescription>
-          {f.models.length} models · +{horizonLabel(f.step_seconds, f.horizon)} ahead
+          {t("ensembleDesc", { n: f.models.length, h: horizonLabel(f.step_seconds, f.horizon) })}
         </CardDescription>
         <CardAction>
           <Button size="sm" variant="ghost" onClick={() => navigate("learning", { lesson: "algo-ml" })}>
-            <Brain /> How?
+            <Brain /> {t("how")}
           </Button>
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="flex items-end justify-between">
           <div>
-            <div className="text-muted-foreground text-xs">Target price</div>
+            <div className="text-muted-foreground text-xs">{t("target")}</div>
             <div className="num text-2xl font-semibold">${fmtPrice(f.target_price)}</div>
           </div>
           <div className={cn("num text-xl font-semibold", toneText[tn])}>{fmtPct(f.change_pct, 3)}</div>
         </div>
         <div>
           <div className="text-muted-foreground mb-1 flex justify-between text-xs">
-            <span>P(down) {((1 - f.prob_up) * 100).toFixed(0)}%</span>
-            <span>P(up) {(f.prob_up * 100).toFixed(0)}%</span>
+            <span>{t("pDown")} {((1 - f.prob_up) * 100).toFixed(0)}%</span>
+            <span>{t("pUp")} {(f.prob_up * 100).toFixed(0)}%</span>
           </div>
           <div className="bg-bear/60 flex h-2 overflow-hidden rounded-full">
             <div className="bg-bull ml-auto h-full" style={{ width: `${f.prob_up * 100}%` }} />
           </div>
         </div>
         <div className="num grid grid-cols-3 gap-2 text-center text-xs">
-          <Level label="68% range" value={`±${(f.sigma_pct * Math.sqrt(f.horizon)).toFixed(2)}%`} />
-          <Level label="Hit rate" value={f.ensemble.hit_rate != null ? `${(f.ensemble.hit_rate * 100).toFixed(0)}%` : "–"} />
+          <Level label={t("range68")} value={`±${(f.sigma_pct * Math.sqrt(f.horizon)).toFixed(2)}%`} />
+          <Level label={t("hitRate")} value={f.ensemble.hit_rate != null ? `${(f.ensemble.hit_rate * 100).toFixed(0)}%` : "–"} />
           <Level label="MAE" value={f.ensemble.mae_pct != null ? `${f.ensemble.mae_pct.toFixed(3)}%` : "–"} />
         </div>
         <p className="text-muted-foreground text-[11px] leading-relaxed">
-          Hit rate / MAE measured out-of-sample on the last {f.ensemble.eval_points} overlapping forecast origins - a
-          rough guide, not a guarantee.
+          {t("footnote", { n: f.ensemble.eval_points })}
         </p>
       </CardContent>
     </Card>
@@ -442,28 +532,26 @@ function ForecastCard({ data, navigate }: { data: AnalysisResponse | null; navig
 }
 
 function ModelTable({ data }: { data: AnalysisResponse | null }) {
+  const t = useT(S)
   const models = useMemo(() => [...(data?.forecast.models ?? [])].sort((a, b) => b.weight - a.weight), [data])
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Prediction models</CardTitle>
-        <CardDescription>
-          Each model is evaluated walk-forward on recent data; ensemble weight ∝ 1 / error. Skill &gt; 0 means it beat the
-          "no change" forecast.
-        </CardDescription>
+        <CardTitle>{t("models")}</CardTitle>
+        <CardDescription>{t("modelsDesc")}</CardDescription>
       </CardHeader>
       <CardContent>
         {data ? (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Model</TableHead>
-                <TableHead>Family</TableHead>
-                <TableHead className="text-right">Forecast</TableHead>
-                <TableHead className="text-right">Hit rate</TableHead>
+                <TableHead>{t("model")}</TableHead>
+                <TableHead>{t("family")}</TableHead>
+                <TableHead className="text-right">{t("forecast")}</TableHead>
+                <TableHead className="text-right">{t("hitRate")}</TableHead>
                 <TableHead className="text-right">MAE</TableHead>
-                <TableHead className="text-right">Skill</TableHead>
-                <TableHead className="w-[180px]">Ensemble weight</TableHead>
+                <TableHead className="text-right">{t("skill")}</TableHead>
+                <TableHead className="w-[180px]">{t("weight")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

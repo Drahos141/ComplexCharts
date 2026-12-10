@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import data, indicators, models, strategies
+from . import candles, data, i18n, indicators, models, practice, strategies
 
 
 @asynccontextmanager
@@ -83,7 +83,7 @@ async def meta():
 
 
 @app.get("/api/analysis")
-async def analysis(symbol: str = "BTC", tf: str = "5m", horizon: int = Query(12, ge=1, le=60), bars: int = Query(240, ge=50, le=480)):
+async def analysis(symbol: str = "BTC", tf: str = "5m", horizon: int = Query(12, ge=1, le=60), bars: int = Query(240, ge=50, le=480), lang: str = "en"):
     symbol = _check(symbol, tf)
 
     async def build():
@@ -107,7 +107,7 @@ async def analysis(symbol: str = "BTC", tf: str = "5m", horizon: int = Query(12,
 
         return _clean(await asyncio.to_thread(work))
 
-    return await _cached(("analysis", symbol, tf, horizon, bars), 8, build)
+    return i18n.translate(await _cached(("analysis", symbol, tf, horizon, bars), 8, build), lang)
 
 
 @app.get("/api/overview")
@@ -144,7 +144,7 @@ async def overview():
 
 
 @app.get("/api/backtest")
-async def backtest(symbol: str = "BTC", tf: str = "5m", strategy: str = "ema_cross", fee: float = Query(0.045, ge=0, le=1)):
+async def backtest(symbol: str = "BTC", tf: str = "5m", strategy: str = "ema_cross", fee: float = Query(0.045, ge=0, le=1), lang: str = "en"):
     symbol = _check(symbol, tf)
     if strategy not in strategies.STRATEGIES:
         raise HTTPException(400, f"strategy must be one of {list(strategies.STRATEGIES)}")
@@ -162,11 +162,11 @@ async def backtest(symbol: str = "BTC", tf: str = "5m", strategy: str = "ema_cro
 
         return _clean(await asyncio.to_thread(work))
 
-    return await _cached(("bt", symbol, tf, strategy, fee), 30, build)
+    return i18n.translate(await _cached(("bt", symbol, tf, strategy, fee), 30, build), lang)
 
 
 @app.get("/api/backtest/compare")
-async def backtest_compare(symbol: str = "BTC", tf: str = "5m", fee: float = Query(0.045, ge=0, le=1)):
+async def backtest_compare(symbol: str = "BTC", tf: str = "5m", fee: float = Query(0.045, ge=0, le=1), lang: str = "en"):
     symbol = _check(symbol, tf)
 
     async def build():
@@ -183,7 +183,73 @@ async def backtest_compare(symbol: str = "BTC", tf: str = "5m", fee: float = Que
 
         return _clean(await asyncio.to_thread(work))
 
-    return await _cached(("btc", symbol, tf, fee), 30, build)
+    return i18n.translate(await _cached(("btc", symbol, tf, fee), 30, build), lang)
+
+
+def _fail(status: int, exc: Exception, lang: str):
+    raise HTTPException(status, i18n.tr(str(exc.args[0]) if exc.args else str(exc), lang)) from exc
+
+
+@app.get("/api/practice/start")
+async def practice_start(
+    symbol: str = "BTC",
+    tf: str = "1m",
+    horizon: int = Query(5, ge=1, le=30),
+    pattern: str = "any",
+    at: int | None = Query(None, description="unix seconds of the decision candle; random when omitted"),
+    seed: str | None = Query(None, max_length=64, description="deterministic round (daily challenge)"),
+    lang: str = "en",
+):
+    symbol = _check(symbol, tf)
+    if pattern not in practice.PATTERNS:
+        raise HTTPException(400, f"pattern must be one of {list(practice.PATTERNS)}")
+    try:
+        return i18n.translate(_clean(await practice.start(symbol, tf, horizon, pattern, at, seed)), lang)
+    except ValueError as exc:
+        _fail(422, exc, lang)
+
+
+@app.get("/api/practice/reveal")
+async def practice_reveal(id: str, step: int = Query(0, ge=0), lang: str = "en"):
+    try:
+        return i18n.translate(_clean(practice.reveal(id, step)), lang)
+    except KeyError as exc:
+        _fail(410, exc, lang)
+    except ValueError as exc:
+        _fail(422, exc, lang)
+
+
+@app.get("/api/practice/peek")
+async def practice_peek(id: str, step: int = Query(0, ge=0), lang: str = "en"):
+    """First candle of the prediction window (the Peek power-up)."""
+    try:
+        return _clean(practice.peek(id, step))
+    except KeyError as exc:
+        _fail(410, exc, lang)
+    except ValueError as exc:
+        _fail(422, exc, lang)
+
+
+@app.get("/api/candles/example")
+async def candle_example(pattern: str, symbol: str = "BTC", tf: str = "15m", lang: str = "en"):
+    """A real historic occurrence of a candlestick pattern, with what happened next."""
+    symbol = _check(symbol, tf)
+    if pattern not in candles.DETECTORS:
+        raise HTTPException(400, "unknown or illustration-only pattern")
+    try:
+        return _clean(await candles.example(pattern, symbol, tf))
+    except ValueError as exc:
+        _fail(404, exc, lang)
+
+
+@app.get("/api/candles/scan")
+async def candle_scan(symbol: str = "BTC", tf: str = "15m", at: int | None = None, lang: str = "en"):
+    """A real historic chart with every detected candlestick pattern marked."""
+    symbol = _check(symbol, tf)
+    try:
+        return _clean(await candles.scan(symbol, tf, at))
+    except ValueError as exc:
+        _fail(422, exc, lang)
 
 
 # ----------------------------------------------------------------------------- static SPA

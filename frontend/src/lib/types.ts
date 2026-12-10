@@ -178,3 +178,80 @@ export interface CompareResponse {
   source: string
   rows: CompareRow[]
 }
+
+export type PracticePattern = "any" | "trend" | "pullback" | "ema_cross" | "macd_cross" | "rsi_extreme"
+export type PracticeSeries = Record<"ema9" | "ema21" | "ema50" | "rsi" | "macd" | "macd_signal" | "macd_hist", (number | null)[]>
+
+export interface PracticeReadout {
+  price: number
+  ema9: number
+  ema21: number
+  ema50: number
+  ema_state: "bullish" | "bearish" | "mixed"
+  rsi: number
+  rsi_state: string
+  macd_hist: number
+  macd_state: string
+  atr_pct: number
+  lean: number
+  lean_label: "up" | "down" | "mixed"
+  hints: string[]
+}
+
+export interface PracticeStart {
+  id: string
+  symbol: Symbol
+  tf: Timeframe
+  horizon: number
+  step_seconds: number
+  pattern: PracticePattern
+  pattern_label: string
+  source: string
+  candles: Candle[]
+  series: PracticeSeries
+  readout: PracticeReadout
+  max_steps: number
+}
+
+export interface PracticeReveal {
+  step: number
+  decision_time: number
+  exit_time: number
+  entry: number
+  exit: number
+  change_pct: number
+  max_up_pct: number
+  max_down_pct: number
+  direction: "up" | "down" | "flat"
+  indicators_lean: "up" | "down" | "mixed"
+  indicators_right: boolean | null
+  source: string
+  candles: Candle[]
+  series: PracticeSeries
+  has_more: boolean
+  next_readout: PracticeReadout | null
+}
+
+export interface CandleExample {
+  pattern: string
+  symbol: Symbol
+  tf: Timeframe
+  source: string
+  direction: 1 | -1 | 0
+  length: number
+  candles: Candle[]
+  start: number
+  end: number
+  move_after_pct: number
+  fwd_bars: number
+  worked: boolean | null
+  sample: { count: number; evaluated: number; hit_rate: number | null; avg_move_pct: number | null; bars: number; from: number; to: number }
+}
+
+export interface CandleScan {
+  symbol: Symbol
+  tf: Timeframe
+  source: string
+  candles: Candle[]
+  patterns: { pattern: string; start: number; end: number; direction: 1 | -1 | 0 }[]
+}

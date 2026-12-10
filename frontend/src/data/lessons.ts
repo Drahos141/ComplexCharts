@@ -109,7 +109,7 @@ export const LESSONS: Lesson[] = [
     sections: [
       {
         heading: "Candles that matter for short-term trading",
-        body: ["Most single-candle patterns are noise on 1m charts. They become meaningful at levels (VWAP, prior high/low, round numbers) and with volume."],
+        body: ["Most single-candle patterns are noise on 1m charts. They become meaningful at levels (VWAP, prior high/low, round numbers) and with volume. The full atlas of 100+ patterns is in the Candles tab."],
         bullets: [
           "Engulfing: body fully covers the prior body - strong shift of control.",
           "Pin bar / hammer: long wick rejecting a level - liquidity grab and reversal.",
@@ -813,4 +813,5 @@ export const GLOSSARY: { term: string; def: string }[] = [
   { term: "Walk-forward", def: "Testing by repeatedly training on the past and evaluating on the following unseen period." },
   { term: "Squeeze", def: "Volatility contraction (Bollinger Bands inside Keltner Channels) that often precedes expansion." },
   { term: "Divergence", def: "Price and an oscillator moving in opposite directions - a sign of weakening momentum." },
+  { term: "Candlestick pattern", def: "A shape of one to eight candles (e.g. hammer, engulfing, morning star) that hints at a shift or continuation in market mood." },
 ]

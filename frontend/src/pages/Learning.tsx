@@ -4,8 +4,10 @@ import {
   ArrowRight,
   BookOpen,
   Calculator,
+  CandlestickChart,
   CircleCheck,
   Clock,
+  Crosshair,
   GraduationCap,
   Lightbulb,
   ListChecks,
@@ -24,11 +26,18 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { GLOSSARY, LESSONS, MODULES, type Lesson, type ModuleKey } from "@/data/lessons"
+import { useContent } from "@/data/content"
+import type { Lesson, ModuleKey } from "@/data/lessons"
+import { COMMON, defineStrings, useL, useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import { CandlesPanel } from "@/pages/Candles"
+import { DRILLS, PracticePanel } from "@/pages/Practice"
 
 interface Props {
   initial: string | null
+  tab: string | null
+  practice: string | null
+  candle: string | null
   navigate: (p: Page, params?: Record<string, string>) => void
 }
 
@@ -51,9 +60,164 @@ function loadProgress(): ProgressState {
 
 const LEVEL_VARIANT = { Beginner: "bull", Intermediate: "warn", Advanced: "bear" } as const
 
-export function LearningPage({ initial, navigate }: Props) {
+const S = defineStrings({
+  en: {
+    academy: "Trading academy",
+    heroTitle: "Learn scalping, day trading & short-term techniques",
+    heroText: "{lessons} practical lessons across {modules} modules, a 100+ candlestick pattern atlas with real chart examples, and a chart-guessing game on real historic data.",
+    continue: "Continue learning",
+    start: "Start first lesson",
+    practiceBtn: "Practice on real charts",
+    candlesBtn: "Candle atlas",
+    lab: "Open strategy lab",
+    progress: "Your progress",
+    lessonsDone: "Lessons completed",
+    quizCorrect: "Quiz answers correct",
+    reset: "Reset progress",
+    lessons: "Lessons",
+    candles: "Candles",
+    practice: "Practice",
+    tools: "Tools",
+    glossary: "Glossary",
+    allModules: "All modules",
+    doneOf: "{done}/{total} done",
+    min: "{n} min",
+    minRead: "{n} min read",
+    backtestable: "backtestable",
+    allLessons: "All lessons",
+    completed: "Completed",
+    tradeSetup: "Trade setup",
+    setupDesc: "Timeframes: {tf} · Indicators: {ind}",
+    longEntry: "Long entry",
+    shortEntry: "Short entry",
+    exit: "Exit",
+    stopLoss: "Stop loss",
+    rules: "Rules to follow",
+    mistakes: "Common mistakes",
+    practiceTitle: "Practice: {title}",
+    practiceText: "{text} Real historic candles, scored with points.",
+    practiceThis: "Practice this setup",
+    inAction: "See it in action",
+    inActionText: "Backtest this strategy on live BTC / ETH / HYPE data in the Strategy lab.",
+    backtest: "Backtest this strategy",
+    check: "Check your understanding",
+    questions: "{n} questions",
+    question: "1 question",
+    correct: "Correct. ",
+    notQuite: "Not quite. ",
+    tryAgain: "Try again",
+    previous: "Previous",
+    markDone: "Mark as complete",
+    next: "Next",
+    feeTitle: "Fee break-even",
+    feeDesc: "What win rate do you need just to break even after fees?",
+    stopDist: "Stop distance",
+    feeSide: "Fee per side",
+    rr: "Reward : risk",
+    costTrade: "Cost per trade",
+    beWin: "Break-even win rate",
+    expTitle: "Expectancy",
+    expDesc: "Average R gained per trade for your stats.",
+    winRate: "Win rate",
+    avgWin: "Average win",
+    avgLoss: "Average loss",
+    expectancy: "Expectancy",
+    per100: "Per 100 trades",
+    posTitle: "Position size",
+    posDesc: "Size so a stop-out costs exactly your risk %.",
+    account: "Account",
+    risk: "Risk",
+    entry: "Entry",
+    stop: "Stop",
+    units: "Size (units)",
+    notional: "Notional",
+  },
+  cs: {
+    academy: "Obchodní akademie",
+    heroTitle: "Nauč se scalping, day trading a krátkodobé techniky",
+    heroText: "{lessons} praktických lekcí v {modules} modulech, atlas 100+ svíčkových vzorů s reálnými grafy a hra na odhad pohybu na skutečných historických datech.",
+    continue: "Pokračovat",
+    start: "Začít první lekcí",
+    practiceBtn: "Trénink na reálných grafech",
+    candlesBtn: "Atlas svíček",
+    lab: "Otevřít laboratoř strategií",
+    progress: "Tvůj pokrok",
+    lessonsDone: "Dokončené lekce",
+    quizCorrect: "Správné odpovědi v kvízech",
+    reset: "Vynulovat pokrok",
+    lessons: "Lekce",
+    candles: "Svíčky",
+    practice: "Trénink",
+    tools: "Nástroje",
+    glossary: "Slovníček",
+    allModules: "Všechny moduly",
+    doneOf: "{done}/{total} hotovo",
+    min: "{n} min",
+    minRead: "{n} min čtení",
+    backtestable: "s backtestem",
+    allLessons: "Všechny lekce",
+    completed: "Dokončeno",
+    tradeSetup: "Obchodní setup",
+    setupDesc: "Timeframy: {tf} · Indikátory: {ind}",
+    longEntry: "Vstup long",
+    shortEntry: "Vstup short",
+    exit: "Výstup",
+    stopLoss: "Stop loss",
+    rules: "Pravidla",
+    mistakes: "Časté chyby",
+    practiceTitle: "Trénink: {title}",
+    practiceText: "{text} Skutečné historické svíčky, hodnocené body.",
+    practiceThis: "Trénovat tento setup",
+    inAction: "Podívej se na to v akci",
+    inActionText: "Otestuj tuto strategii na živých datech BTC / ETH / HYPE v Laboratoři strategií.",
+    backtest: "Backtest strategie",
+    check: "Ověř si, co víš",
+    questions: "{n} otázky",
+    question: "1 otázka",
+    correct: "Správně. ",
+    notQuite: "Ne tak docela. ",
+    tryAgain: "Zkusit znovu",
+    previous: "Předchozí",
+    markDone: "Označit jako hotové",
+    next: "Další",
+    feeTitle: "Vyrovnání poplatků",
+    feeDesc: "Jakou úspěšnost potřebuješ, abys po poplatcích vyšel nastejno?",
+    stopDist: "Vzdálenost stopu",
+    feeSide: "Poplatek za stranu",
+    rr: "Zisk : riziko",
+    costTrade: "Náklady na obchod",
+    beWin: "Úspěšnost pro vyrovnání",
+    expTitle: "Očekávaná hodnota",
+    expDesc: "Průměrné R získané na obchod podle tvých statistik.",
+    winRate: "Úspěšnost",
+    avgWin: "Průměrná výhra",
+    avgLoss: "Průměrná ztráta",
+    expectancy: "Očekávaná hodnota",
+    per100: "Na 100 obchodů",
+    posTitle: "Velikost pozice",
+    posDesc: "Velikost tak, aby stop stál přesně tvé riziko %.",
+    account: "Účet",
+    risk: "Riziko",
+    entry: "Vstup",
+    stop: "Stop",
+    units: "Velikost (jednotky)",
+    notional: "Hodnota",
+  },
+})
+
+export function LearningPage({ initial, tab: tabParam, practice, candle, navigate }: Props) {
+  const t = useT(S)
+  const tc = useT(COMMON)
+  const { LESSONS, MODULES, GLOSSARY } = useContent()
   const [progress, setProgress] = useState<ProgressState>(loadProgress)
   const [module, setModule] = useState<ModuleKey | "all">("all")
+  const [tab, setTab] = useState(practice ? "practice" : candle ? "candles" : (tabParam ?? "lessons"))
+
+  useEffect(() => {
+    if (practice) setTab("practice")
+    else if (candle) setTab("candles")
+    else if (tabParam) setTab(tabParam)
+  }, [practice, candle, tabParam])
   const lesson = LESSONS.find((l) => l.id === initial) ?? null
 
   useEffect(() => {
@@ -77,23 +241,26 @@ export function LearningPage({ initial, navigate }: Props) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
+      <div className={cn("grid gap-5 lg:grid-cols-[1fr_340px]", (tab === "practice" || tab === "candles") && "hidden")}>
         <Card className="from-primary/15 via-card to-card bg-gradient-to-br">
           <CardContent className="flex flex-col gap-3 py-2">
             <div className="text-primary flex items-center gap-2 text-sm font-medium">
-              <GraduationCap className="size-4" /> Trading academy
+              <GraduationCap className="size-4" /> {t("academy")}
             </div>
-            <h2 className="text-2xl font-semibold tracking-tight">Learn scalping, day trading & short-term techniques</h2>
-            <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed">
-              {LESSONS.length} practical lessons across {MODULES.length} modules. Every strategy lesson links to a live
-              backtest on BTC, ETH or HYPE, so you can see how the idea actually performed recently - after fees.
-            </p>
+            <h2 className="text-2xl font-semibold tracking-tight">{t("heroTitle")}</h2>
+            <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed">{t("heroText", { lessons: LESSONS.length, modules: MODULES.length })}</p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => open(LESSONS.find((l) => !progress.done.includes(l.id))?.id ?? LESSONS[0].id)}>
-                <Play /> {progress.done.length ? "Continue learning" : "Start first lesson"}
+                <Play /> {progress.done.length ? t("continue") : t("start")}
               </Button>
-              <Button variant="outline" onClick={() => navigate("strategies")}>
-                Open strategy lab
+              <Button variant="outline" onClick={() => setTab("practice")}>
+                <Crosshair /> {t("practiceBtn")}
+              </Button>
+              <Button variant="outline" onClick={() => setTab("candles")}>
+                <CandlestickChart /> {t("candlesBtn")}
+              </Button>
+              <Button variant="ghost" onClick={() => navigate("strategies")}>
+                {t("lab")}
               </Button>
             </div>
           </CardContent>
@@ -101,13 +268,13 @@ export function LearningPage({ initial, navigate }: Props) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Trophy className="size-4" /> Your progress
+              <Trophy className="size-4" /> {t("progress")}
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div>
               <div className="mb-1.5 flex justify-between text-sm">
-                <span>Lessons completed</span>
+                <span>{t("lessonsDone")}</span>
                 <span className="num font-medium">
                   {progress.done.length}/{LESSONS.length}
                 </span>
@@ -116,7 +283,7 @@ export function LearningPage({ initial, navigate }: Props) {
             </div>
             <div>
               <div className="mb-1.5 flex justify-between text-sm">
-                <span>Quiz answers correct</span>
+                <span>{t("quizCorrect")}</span>
                 <span className="num font-medium">
                   {correct}/{totalQ}
                 </span>
@@ -125,29 +292,35 @@ export function LearningPage({ initial, navigate }: Props) {
             </div>
             {progress.done.length > 0 && (
               <Button size="sm" variant="ghost" className="self-start" onClick={() => setProgress({ done: [], quiz: {} })}>
-                Reset progress
+                {t("reset")}
               </Button>
             )}
           </CardContent>
         </Card>
       </div>
 
-      <Tabs defaultValue="lessons">
-        <TabsList>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="lessons">
-            <BookOpen /> Lessons
+            <BookOpen /> {t("lessons")}
+          </TabsTrigger>
+          <TabsTrigger value="candles">
+            <CandlestickChart /> {t("candles")}
+          </TabsTrigger>
+          <TabsTrigger value="practice">
+            <Crosshair /> {t("practice")}
           </TabsTrigger>
           <TabsTrigger value="tools">
-            <Calculator /> Tools
+            <Calculator /> {t("tools")}
           </TabsTrigger>
           <TabsTrigger value="glossary">
-            <ListChecks /> Glossary
+            <ListChecks /> {t("glossary")}
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="lessons" className="mt-3 flex flex-col gap-6">
           <div className="flex flex-wrap gap-2">
-            {[{ key: "all", title: "All modules" }, ...MODULES].map((m) => (
+            {[{ key: "all", title: t("allModules") }, ...MODULES].map((m) => (
               <Button key={m.key} size="sm" variant={module === m.key ? "secondary" : "ghost"} onClick={() => setModule(m.key as ModuleKey | "all")}>
                 {m.title}
               </Button>
@@ -163,9 +336,7 @@ export function LearningPage({ initial, navigate }: Props) {
                     <h3 className="text-lg font-semibold">{m.title}</h3>
                     <p className="text-muted-foreground text-sm">{m.description}</p>
                   </div>
-                  <span className="text-muted-foreground num shrink-0 text-xs">
-                    {done}/{ls.length} done
-                  </span>
+                  <span className="text-muted-foreground num shrink-0 text-xs">{t("doneOf", { done, total: ls.length })}</span>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {ls.map((l) => {
@@ -177,13 +348,13 @@ export function LearningPage({ initial, navigate }: Props) {
                         className="bg-card hover:border-primary/50 group flex cursor-pointer flex-col gap-3 rounded-xl border p-4 text-left shadow-sm transition-all hover:shadow-md"
                       >
                         <div className="flex items-center gap-2">
-                          <Badge variant={LEVEL_VARIANT[l.level]}>{l.level}</Badge>
+                          <Badge variant={LEVEL_VARIANT[l.level]}>{tc(l.level)}</Badge>
                           <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                            <Clock className="size-3" /> {l.minutes} min
+                            <Clock className="size-3" /> {t("min", { n: l.minutes })}
                           </span>
                           {l.strategy && (
                             <Badge variant="outline" className="text-[10px]">
-                              backtestable
+                              {t("backtestable")}
                             </Badge>
                           )}
                           {isDone && <CircleCheck className="text-bull ml-auto size-4" />}
@@ -197,6 +368,14 @@ export function LearningPage({ initial, navigate }: Props) {
               </section>
             )
           })}
+        </TabsContent>
+
+        <TabsContent value="candles" className="mt-3">
+          <CandlesPanel initialPattern={candle} navigate={navigate} />
+        </TabsContent>
+
+        <TabsContent value="practice" className="mt-3">
+          <PracticePanel initialDrill={practice} navigate={navigate} />
         </TabsContent>
 
         <TabsContent value="tools" className="mt-3">
@@ -235,6 +414,10 @@ function LessonView({
   open: (id: string | null) => void
   navigate: Props["navigate"]
 }) {
+  const t = useT(S)
+  const tc = useT(COMMON)
+  const L = useL()
+  const { LESSONS, MODULES } = useContent()
   const idx = LESSONS.findIndex((l) => l.id === lesson.id)
   const prev = LESSONS[idx - 1]
   const next = LESSONS[idx + 1]
@@ -248,20 +431,20 @@ function LessonView({
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="sm" onClick={() => open(null)}>
-          <ArrowLeft /> All lessons
+          <ArrowLeft /> {t("allLessons")}
         </Button>
         <span className="text-muted-foreground text-sm">/ {mod.title}</span>
       </div>
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={LEVEL_VARIANT[lesson.level]}>{lesson.level}</Badge>
+          <Badge variant={LEVEL_VARIANT[lesson.level]}>{tc(lesson.level)}</Badge>
           <span className="text-muted-foreground flex items-center gap-1 text-xs">
-            <Clock className="size-3" /> {lesson.minutes} min read
+            <Clock className="size-3" /> {t("minRead", { n: lesson.minutes })}
           </span>
           {isDone && (
             <Badge variant="bull">
-              <CircleCheck /> Completed
+              <CircleCheck /> {t("completed")}
             </Badge>
           )}
         </div>
@@ -294,17 +477,15 @@ function LessonView({
         <Card className="border-primary/30">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ListChecks className="size-4" /> Trade setup
+              <ListChecks className="size-4" /> {t("tradeSetup")}
             </CardTitle>
-            <CardDescription>
-              Timeframes: {lesson.setup.timeframes} · Indicators: {lesson.setup.indicators.join(", ")}
-            </CardDescription>
+            <CardDescription>{t("setupDesc", { tf: lesson.setup.timeframes, ind: lesson.setup.indicators.join(", ") })}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
-            <SetupList title="Long entry" items={lesson.setup.long} className="text-bull" />
-            <SetupList title="Short entry" items={lesson.setup.short} className="text-bear" />
-            <SetupList title="Exit" items={lesson.setup.exit} />
-            <SetupList title="Stop loss" items={[lesson.setup.stop]} />
+            <SetupList title={t("longEntry")} items={lesson.setup.long} className="text-bull" />
+            <SetupList title={t("shortEntry")} items={lesson.setup.short} className="text-bear" />
+            <SetupList title={t("exit")} items={lesson.setup.exit} />
+            <SetupList title={t("stopLoss")} items={[lesson.setup.stop]} />
           </CardContent>
         </Card>
       )}
@@ -314,7 +495,7 @@ function LessonView({
           <Card className="gap-3">
             <CardHeader>
               <CardTitle className="text-bull flex items-center gap-2 text-sm">
-                <Lightbulb className="size-4" /> Rules to follow
+                <Lightbulb className="size-4" /> {t("rules")}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -332,7 +513,7 @@ function LessonView({
         <Card className={cn("gap-3", !lesson.rules && "md:col-span-2")}>
           <CardHeader>
             <CardTitle className="text-bear flex items-center gap-2 text-sm">
-              <TriangleAlert className="size-4" /> Common mistakes
+              <TriangleAlert className="size-4" /> {t("mistakes")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -348,15 +529,29 @@ function LessonView({
         </Card>
       </div>
 
+      {DRILLS.filter((d) => d.lesson === lesson.id).map((d) => (
+        <Card key={d.pattern} className="border-primary/30">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="font-medium">{t("practiceTitle", { title: L(d.title) })}</div>
+              <p className="text-muted-foreground text-sm">{t("practiceText", { text: L(d.text) })}</p>
+            </div>
+            <Button variant="secondary" onClick={() => navigate("learning", { practice: d.pattern })}>
+              <Crosshair /> {t("practiceThis")}
+            </Button>
+          </CardContent>
+        </Card>
+      ))}
+
       {lesson.strategy && (
         <Card className="bg-primary/8 border-primary/30">
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="font-medium">See it in action</div>
-              <p className="text-muted-foreground text-sm">Backtest this strategy on live BTC / ETH / HYPE data in the Strategy lab.</p>
+              <div className="font-medium">{t("inAction")}</div>
+              <p className="text-muted-foreground text-sm">{t("inActionText")}</p>
             </div>
             <Button onClick={() => navigate("strategies", { strategy: lesson.strategy! })}>
-              <Play /> Backtest this strategy
+              <Play /> {t("backtest")}
             </Button>
           </CardContent>
         </Card>
@@ -364,8 +559,8 @@ function LessonView({
 
       <Card>
         <CardHeader>
-          <CardTitle>Check your understanding</CardTitle>
-          <CardDescription>{lesson.quiz.length} question{lesson.quiz.length > 1 ? "s" : ""}</CardDescription>
+          <CardTitle>{t("check")}</CardTitle>
+          <CardDescription>{lesson.quiz.length > 1 ? t("questions", { n: lesson.quiz.length }) : t("question")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
           {lesson.quiz.map((q, qi) => {
@@ -396,7 +591,7 @@ function LessonView({
                 </div>
                 {answered && (
                   <div className={cn("rounded-lg p-3 text-sm", chosen === q.answer ? "bg-bull/10" : "bg-bear/10")}>
-                    <span className="font-medium">{chosen === q.answer ? "Correct. " : "Not quite. "}</span>
+                    <span className="font-medium">{chosen === q.answer ? t("correct") : t("notQuite")}</span>
                     {q.explain}
                     {chosen !== q.answer && (
                       <Button
@@ -411,7 +606,7 @@ function LessonView({
                           })
                         }
                       >
-                        Try again
+                        {t("tryAgain")}
                       </Button>
                     )}
                   </div>
@@ -424,11 +619,11 @@ function LessonView({
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
         <Button variant="ghost" disabled={!prev} onClick={() => prev && open(prev.id)}>
-          <ArrowLeft /> {prev ? prev.title : "Previous"}
+          <ArrowLeft /> {prev ? prev.title : t("previous")}
         </Button>
         <div className="flex gap-2">
           <Button variant={isDone ? "outline" : "default"} onClick={() => markDone(!isDone)}>
-            <CircleCheck /> {isDone ? "Completed" : "Mark as complete"}
+            <CircleCheck /> {isDone ? t("completed") : t("markDone")}
           </Button>
           {next && (
             <Button
@@ -438,7 +633,7 @@ function LessonView({
                 open(next.id)
               }}
             >
-              Next <ArrowRight />
+              {t("next")} <ArrowRight />
             </Button>
           )}
         </div>
@@ -485,6 +680,7 @@ function Result({ label, value, tone }: { label: string; value: string; tone?: "
 }
 
 function Tools() {
+  const t = useT(S)
   const [stop, setStop] = useState("0.25")
   const [fee, setFee] = useState("0.045")
   const [rr, setRr] = useState("1.5")
@@ -508,49 +704,49 @@ function Tools() {
     <div className="grid gap-5 lg:grid-cols-3">
       <Card>
         <CardHeader>
-          <CardTitle>Fee break-even</CardTitle>
-          <CardDescription>What win rate do you need just to break even after fees?</CardDescription>
+          <CardTitle>{t("feeTitle")}</CardTitle>
+          <CardDescription>{t("feeDesc")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <Field label="Stop distance" value={stop} onChange={setStop} suffix="%" />
-          <Field label="Fee per side" value={fee} onChange={setFee} suffix="%" />
-          <Field label="Reward : risk" value={rr} onChange={setRr} suffix="R" />
+          <Field label={t("stopDist")} value={stop} onChange={setStop} suffix="%" />
+          <Field label={t("feeSide")} value={fee} onChange={setFee} suffix="%" />
+          <Field label={t("rr")} value={rr} onChange={setRr} suffix="R" />
           <div className="grid grid-cols-2 gap-2">
-            <Result label="Cost per trade" value={`${Number.isFinite(be.cost) ? be.cost.toFixed(2) : "–"}R`} tone={be.cost > 0.3 ? "bear" : undefined} />
-            <Result label="Break-even win rate" value={Number.isFinite(be.wr) ? `${be.wr.toFixed(1)}%` : "–"} tone={be.wr > 55 ? "bear" : "bull"} />
+            <Result label={t("costTrade")} value={`${Number.isFinite(be.cost) ? be.cost.toFixed(2) : "–"}R`} tone={be.cost > 0.3 ? "bear" : undefined} />
+            <Result label={t("beWin")} value={Number.isFinite(be.wr) ? `${be.wr.toFixed(1)}%` : "–"} tone={be.wr > 55 ? "bear" : "bull"} />
           </div>
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Expectancy</CardTitle>
-          <CardDescription>Average R gained per trade for your stats.</CardDescription>
+          <CardTitle>{t("expTitle")}</CardTitle>
+          <CardDescription>{t("expDesc")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <Field label="Win rate" value={wr} onChange={setWr} suffix="%" />
-          <Field label="Average win" value={avgW} onChange={setAvgW} suffix="R" />
-          <Field label="Average loss" value={avgL} onChange={setAvgL} suffix="R" />
+          <Field label={t("winRate")} value={wr} onChange={setWr} suffix="%" />
+          <Field label={t("avgWin")} value={avgW} onChange={setAvgW} suffix="R" />
+          <Field label={t("avgLoss")} value={avgL} onChange={setAvgL} suffix="R" />
           <div className="grid grid-cols-2 gap-2">
-            <Result label="Expectancy" value={`${exp >= 0 ? "+" : ""}${exp.toFixed(3)}R`} tone={exp > 0 ? "bull" : "bear"} />
-            <Result label="Per 100 trades" value={`${exp >= 0 ? "+" : ""}${(exp * 100).toFixed(0)}R`} tone={exp > 0 ? "bull" : "bear"} />
+            <Result label={t("expectancy")} value={`${exp >= 0 ? "+" : ""}${exp.toFixed(3)}R`} tone={exp > 0 ? "bull" : "bear"} />
+            <Result label={t("per100")} value={`${exp >= 0 ? "+" : ""}${(exp * 100).toFixed(0)}R`} tone={exp > 0 ? "bull" : "bear"} />
           </div>
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Position size</CardTitle>
-          <CardDescription>Size so a stop-out costs exactly your risk %.</CardDescription>
+          <CardTitle>{t("posTitle")}</CardTitle>
+          <CardDescription>{t("posDesc")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Account" value={acct} onChange={setAcct} suffix="$" />
-            <Field label="Risk" value={risk} onChange={setRisk} suffix="%" />
-            <Field label="Entry" value={entry} onChange={setEntry} />
-            <Field label="Stop" value={sl} onChange={setSl} />
+            <Field label={t("account")} value={acct} onChange={setAcct} suffix="$" />
+            <Field label={t("risk")} value={risk} onChange={setRisk} suffix="%" />
+            <Field label={t("entry")} value={entry} onChange={setEntry} />
+            <Field label={t("stop")} value={sl} onChange={setSl} />
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Result label="Size (units)" value={size ? size.toFixed(size < 1 ? 5 : 2) : "–"} />
-            <Result label="Notional" value={size ? `$${(size * Number(entry)).toFixed(0)}` : "–"} />
+            <Result label={t("units")} value={size ? size.toFixed(size < 1 ? 5 : 2) : "–"} />
+            <Result label={t("notional")} value={size ? `$${(size * Number(entry)).toFixed(0)}` : "–"} />
           </div>
         </CardContent>
       </Card>
